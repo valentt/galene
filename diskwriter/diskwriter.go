@@ -183,6 +183,7 @@ type diskConn struct {
 	lastWarning   time.Time
 	originLocal   time.Time
 	originRemote  uint64
+	closed        bool
 }
 
 // called locked
@@ -234,6 +235,7 @@ func (conn *diskConn) Close() error {
 	conn.remote.DelLocal(conn)
 
 	conn.mu.Lock()
+	conn.closed = true
 	tracks := conn.close()
 	conn.mu.Unlock()
 
@@ -428,7 +430,7 @@ func (t *diskTrack) Write(buf []byte) (int, error) {
 	t.conn.mu.Lock()
 	defer t.conn.mu.Unlock()
 
-	if t.builder == nil {
+	if t.builder == nil || t.conn.closed {
 		return 0, nil
 	}
 
